@@ -2,6 +2,13 @@
 
 All notable changes are documented here, following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1] - Unreleased
+
+- Rework the 1 V and 1.8 V distribution and route Buck2 feedback to the radar end of the feed.
+- Add C630 on SYS_5V, isolate USB TX with U201, and reduce R208 and R417 to 100 Ω.
+- Recenter BGA vias and escapes, increase pour relief, preserve U600 stencil geometry and omit C605 paste.
+- Refresh the assembly STEP and production data, verify polarized placement and include [validation](docs/validation.md) and [SDK bring-up](firmware/README.md) tools.
+
 ## [1.0] - 2026-10-05
 
 ### Added
