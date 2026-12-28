@@ -67,3 +67,21 @@
   (condition "A.intersectsCourtyard('J200') && B.intersectsCourtyard('J200')")
   (constraint clearance (min 0.15mm))
   (constraint hole_clearance (min 0.15mm)))
+
+# Restore pour relief inside the BGA escape. The via annulus is at least
+# 0.075 mm. With 0.135 mm copper spacing, drill-to-pour is >=0.210 mm.
+(rule "BGA via to pour relief"
+  (condition "((A.Type == 'Via' && B.Type == 'Zone') || (B.Type == 'Via' && A.Type == 'Zone')) && A.intersectsCourtyard('U300') && B.intersectsCourtyard('U300')")
+  (constraint clearance (min 0.135mm)))
+
+# U300 mask expansion is 0.050 mm per side. Leave >=0.100 mm from the
+# mask aperture to copper pours on other nets.
+(rule "BGA aperture to pour relief"
+  (condition "(A.Type == 'Pad' && A.Reference == 'U300' && B.Type == 'Zone') || (B.Type == 'Pad' && B.Reference == 'U300' && A.Type == 'Zone')")
+  (constraint clearance (min 0.15mm)))
+
+# Preserve at least 0.10 mm to rear SMD component pads under U300, including
+# the local bypass capacitors, even though the front BGA escape permits 0.09.
+(rule "Rear pads below U300"
+  (condition "A.intersectsCourtyard('U300') && B.intersectsCourtyard('U300') && ((A.Type == 'Pad' && A.Layer == 'B.Cu' && (B.Type == 'Track' || B.Type == 'Zone')) || (B.Type == 'Pad' && B.Layer == 'B.Cu' && (A.Type == 'Track' || A.Type == 'Zone')))")
+  (constraint clearance (min 0.100mm)))

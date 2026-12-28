@@ -1,17 +1,17 @@
 {
   "board_mm": [
-    85.65,
-    33.75
+    85.6,
+    33.7
   ],
   "copper_layers": 6,
   "thickness_mm": 1.6,
-  "vias": 203,
-  "min_via_drill_mm": 0.25,
-  "min_track_mm": 0.15,
-  "bom_lines": 39,
-  "bom_parts": 141,
-  "placements_top": 12,
-  "placements_bottom": 129,
+  "vias": 211,
+  "min_via_drill_mm": 0.2,
+  "min_track_mm": 0.11,
+  "bom_lines": 41,
+  "bom_parts": 145,
+  "placements_top": 13,
+  "placements_bottom": 132,
   "unsourced_bom_lines": [],
   "dropped_from_bom_no_footprint": [],
   "merged_by_part_number": {
@@ -29,6 +29,13 @@
     ]
   },
   "jlc_rotation_by_part": {
+    "C630": {
+      "lcsc": "C2158728",
+      "jlc_footprint": "CAP-SMD_L7.3-W4.3-FD",
+      "matched_by": "land pattern (symmetric at [0, 180]) + pin 1",
+      "side": "T",
+      "cpl_rotation_deg": 0
+    },
     "D200": {
       "lcsc": "C20615824",
       "jlc_footprint": "SOT-23-3_L2.9-W1.5-P1.90-LS2.6-BR",
@@ -106,6 +113,13 @@
       "side": "B",
       "cpl_rotation_deg": 90
     },
+    "U201": {
+      "lcsc": "C5217868",
+      "jlc_footprint": "SC-70-6_L2.0-W1.3-P0.65-LS2.1-BL",
+      "matched_by": "pin numbers",
+      "side": "B",
+      "cpl_rotation_deg": 90
+    },
     "U300": {
       "lcsc": "C2871887",
       "jlc_footprint": "FCBGA-180_L15.0-W15.0-P0.80-BL_TI_ALP",
@@ -136,11 +150,7 @@
     }
   },
   "erc_violations": 0,
-  "drc_violations_by_type": {
-    "error:hole_clearance": 7,
-    "warning:text_height": 12,
-    "warning:silk_over_copper": 17
-  },
+  "drc_violations_by_type": {},
   "drc_unconnected": 0,
   "drc_schematic_parity": 0
 }

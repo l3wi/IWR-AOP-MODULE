@@ -1,6 +1,8 @@
 # IWR-AOP-MODULE
 
-**Revision 1.0** · KiCad 10 · six-layer, 85.6 × 33.7 mm · in production
+**Revision 1.1 proposal** · KiCad 10 · six-layer, 85.6 × 33.7 mm · pre-prototype
+
+Read the [simulation results and bench limits](docs/validation.md) before assembly. The STEP, schematic, PCB and manufacturing files follow this revision. The animation and original board renders show Rev 1.0.
 
 A self-contained 60 GHz mmWave radar module built around TI's **IWR6843AOP** (antenna-on-package). It boots its own firmware from on-board flash and connects to a PC over USB-C or a carrier through two rear sockets.
 
@@ -20,23 +22,23 @@ A self-contained 60 GHz mmWave radar module built around TI's **IWR6843AOP** (an
 
 | | |
 |---|---|
-| Supply | 5 V (4.5–5.5 V), ≥ 1.5 A source. Design estimate: about 1.2–1.3 A peak, 0.3–0.45 A average |
-| USB | USB-C, default USB power (no PD), CP2105 dual UART |
+| Bring-up supply | Regulated 5 V, 3 A source. Maintain 4.75–5.10 V at the module. The LM66200 path is rated for 2.5 A |
+| USB | USB-C, default USB power (no PD), CP2105 dual UART with TXU0101 on the USB-to-radar TX path |
 | Carrier logic | 3.3 V, not 5 V tolerant |
 | Carrier sockets | `J400` 2×6 (UART, control, 5 V in) and `J401` 2×5 (SPI, data); HCTL PM254, 2.54 mm, 8.5 mm |
 | Mounting | Three M3 holes |
 | Board | 85.6 × 33.7 mm, 6 layers, 1.6 mm, ENIG, filled and capped vias |
-| Parts | 141 assembled on 39 BOM lines, both sides (`C605` left unfitted) |
+| Parts | 145 assembled on 41 BOM lines, both sides (`C605` left unfitted) |
 
 Full modes, rails, boot, mechanics, stackup and firmware requirements: **[hardware specification](docs/STG-HW-SPEC-004_IWR-AOP-MODULE.md)**.
 
 ## Using it
 
-Use USB-C or a carrier, never both: they share the radar's control UART.
+Use one source at a time. The two interfaces share the control UART. Use the [board-specific firmware builder](firmware/README.md) for the TI AOP demo. The stock example enables internal LDOs on externally supplied pins. Keep RF disabled until the settings and supplies have been checked.
 
 ### USB-C
 
-Power from a USB-C port or charger offering at least 1.5 A (default USB power, no PD). USB-A-to-C cables and 500/900 mA ports can brown out during chirps. The CP2105 bridge enumerates as two COM ports:
+Use a regulated USB-C source advertising 3 A at 5 V. The board has passive Rd resistors and does not check the current advertisement. USB-A-to-C cables and 500/900 mA ports can brown out during chirps. The CP2105 bridge enumerates as two COM ports:
 
 | Channel | COM port | Radar side | Direction | Use |
 |---|---|---|---|---|
@@ -51,7 +53,7 @@ Power from a USB-C port or charger offering at least 1.5 A (default USB power, n
 
 ### Carrier
 
-Power from one regulated 5 V supply (4.5–5.5 V, ≥ 1.5 A) on `J400.11/.12`, with USB unplugged. All logic is 3.3 V and not 5 V tolerant. A carrier can talk to the radar three ways:
+Power from one regulated 5 V supply (4.75–5.10 V at the module, 3 A source) on `J400.11/.12`, with USB unplugged. All logic is 3.3 V and not 5 V tolerant. A carrier can talk to the radar three ways:
 
 | Channel | Radar side | Pins | Direction | Use |
 |---|---|---|---|---|
@@ -67,7 +69,7 @@ Control and timing signals:
 | `HOST_DISABLE` | `J400.7` | In, active high | High turns off every radar rail |
 | `AOP_SOP2` | `J400.5` | In | Boot select: high during reset enters UART flashing |
 | `AOP_NERROR_OUT` | `J400.6` | Out, open-drain | Radar error flag (optional) |
-| `HOST_SYNC_IN` | `J400.3` | In | Frame trigger, 25 ns–4 µs pulse (optional) |
+| `HOST_SYNC_IN` | `J400.3` | In | Frame trigger, start with 500 ns high (optional) |
 | `FRAME_START` | `J401.8` | Out | Frame-start pulse (optional) |
 
 To flash from a carrier: hold `J400.5` high, pulse `J400.8` low, program over the control UART, release `J400.5` and reset again.
@@ -93,7 +95,7 @@ Back view, mm. Everything is symmetric about the board centrelines (℄). Socket
 
 ## Cost
 
-First JLCPCB order, 5 boards (USD at €1 = $1.121, 5 October 2026):
+Historical Rev 1.0 JLCPCB order, 5 boards (USD at €1 = $1.121, 5 October 2026):
 
 | | 5 boards | Per board |
 |---|---|---|
@@ -114,11 +116,13 @@ interfaces.kicad_sch   USB-C, CP2105 dual UART, J400 / J401 sockets, buttons
 libraries/             Project symbols, footprints and STEP 3D models (IWR-AOP-MODULE.*)
                        Sockets, JTAG header, buttons and LP87524J: LCSC/EasyEDA models fitted
                        to the pads; U200: KiCad's 4x4 QFN-24 model
-docs/                  Hardware specification and BOM cost
+firmware/              Board adaptation for the TI SDK UART example
+docs/                  Hardware specification, validation and historical cost
   images/              Board renders, orbit GIF, pinout.svg and dimensions.svg
   videos/              IWR-AOP-MODULE-orbit.mp4
   3d/                  Board STEP (origin: outline top-left)
 tools/
+  checks/              Copper, CAM and supply checks
   board_svg.py         Pinout and dimension SVG generation
   render/              Blender product renders and orbit video pipeline
 manufacturing/         JLCPCB package builder and output (jlcpcb/)
@@ -132,7 +136,7 @@ The project is self-contained: everything outside the stock KiCad 10 libraries i
 
 ## Status
 
-**In production.** Revision 1.0 is fully routed. ERC is clean; DRC reports 0 unconnected and 0 schematic-parity issues, plus 36 accepted findings (spec §7.3). The bring-up checklist is spec §9.
+**Engineering review.** Project ERC, DRC, connectivity and schematic parity checks are clean with KiCad 10.0.9. Bench validation and assembler review are outstanding. See [validation](docs/validation.md) and specification §9.
 
 ## License
 
