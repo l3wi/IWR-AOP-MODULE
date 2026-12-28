@@ -23,7 +23,7 @@ OUT = ROOT / 'jlcpcb'
 PROJECT = ROOT.parent
 BOARD = PROJECT / 'IWR-AOP-MODULE.kicad_pcb'
 SCH = PROJECT / 'IWR-AOP-MODULE.kicad_sch'
-CLI = '/opt/homebrew/bin/kicad-cli'
+CLI = shutil.which('kicad-cli') or '/opt/homebrew/bin/kicad-cli'
 NAME = 'IWR-AOP-MODULE'
 LAYERS = ['F.Cu', 'In1.Cu', 'In2.Cu', 'In3.Cu', 'In4.Cu', 'B.Cu', 'F.Paste', 'B.Paste',
           'F.Silkscreen', 'B.Silkscreen', 'F.Mask', 'B.Mask', 'Edge.Cuts']
@@ -58,6 +58,10 @@ subprocess.run([CLI, 'pcb', 'drc', '--format', 'json', '--schematic-parity', '--
                 '--output', str(OUT / 'drc.json'), str(BOARD)], check=True, stdout=subprocess.DEVNULL)
 drc = json.loads((OUT / 'drc.json').read_text())
 erc = json.loads((OUT / 'erc.json').read_text())
+if (drc['violations'] or drc['unconnected_items'] or drc['schematic_parity']
+        or any(sheet['violations'] for sheet in erc['sheets'])):
+    raise SystemExit('Review ERC, DRC and schematic parity before packaging')
+
 
 # BOM (schematic is the source of sourcing fields). Do-not-populate parts (e.g. C605) stay out of BOM and CPL.
 run('sch', 'export', 'bom', '--preset', 'JLCPCB', '--format-preset', 'CSV', '--exclude-dnp',
@@ -112,23 +116,21 @@ for fp in board.GetFootprints():
     x, y = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     ours = library_pads(fp, PROJECT)
     bottom = fp.IsFlipped()
-    if len(ours) <= 2:  # two-terminal: JLC's footprint is assumed to match ours (pad 1 left)
+    if len(ours) <= 2 and ref != 'C630':  # unpolarized passives only
         angle, method = placement_rotation(fp, ours, f'{ref} library footprint')
     else:
         part = jlc.get(lcsc_by_ref[ref])
         angle, method = placement_rotation(fp, part['pads'], f"{ref}: JLC footprint {part['footprint']}")
         offsets[ref] = {'lcsc': lcsc_by_ref[ref], 'jlc_footprint': part['footprint'], 'matched_by': method,
                         'side': 'B' if bottom else 'T', 'cpl_rotation_deg': angle}
+    if ref == 'C630' and not method.endswith('+ pin 1'):
+        raise SystemExit('Cannot verify C630 anode orientation against the supplier footprint')
     cpl.append([ref, f'{x:.6f}', f'{-y:.6f}', 'B' if bottom else 'T', f'{angle:.6f}'])
 
-# JLC rejects BOM designators with no placement; drop them from the uploaded BOM and report them.
+# Every populated schematic part must have a part number and placement.
 missing_cpl = sorted(bom_refs - {r[0] for r in cpl})
-kept = []
-for r in bom:
-    refs = [d.strip() for d in r['Designator'].split(',') if d.strip() not in missing_cpl]
-    if refs:
-        kept.append({**r, 'Designator': ','.join(refs), 'Quantity': str(len(refs))})
-bom = kept
+if missing_cpl or unsourced:
+    raise SystemExit(f'Missing placement {missing_cpl} or missing part number {unsourced}')
 # Columns and order follow JLC's sample BOM; MPN/Manufacturer stay in bom-source.csv.
 with (OUT / 'BOM.csv').open('w', newline='') as f:
     w = csv.writer(f)
@@ -138,7 +140,11 @@ with (OUT / 'CPL.csv').open('w', newline='') as f:
     w = csv.writer(f); w.writerow(['Designator', 'Mid X', 'Mid Y', 'Layer', 'Rotation']); w.writerows(sorted(cpl))
 
 vias = [t for t in board.GetTracks() if t.Type() == pcbnew.PCB_VIA_T]
-bb = board.GetBoardEdgesBoundingBox()
+# Measure the routed outline without the Edge.Cuts drawing stroke.
+outline = pcbnew.SHAPE_POLY_SET()
+if not board.GetBoardPolygonOutlines(outline, False):
+    raise SystemExit('Board outline is not closed')
+bb = outline.BBox()
 summary = {
     'board_mm': [round(pcbnew.ToMM(bb.GetWidth()), 2), round(pcbnew.ToMM(bb.GetHeight()), 2)],
     'copper_layers': board.GetCopperLayerCount(),

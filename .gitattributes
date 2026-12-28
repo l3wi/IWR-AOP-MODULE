@@ -1,0 +1,3 @@
+# Generated CAD exchange data and JLC CSV exports
+docs/3d/*.step -diff
+manufacturing/jlcpcb/*.csv whitespace=cr-at-eol
